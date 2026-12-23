@@ -120,7 +120,7 @@ is reachable by any agent connected to this server.
       "type": "stdio",
       "command": "uv",
       "args": ["run", "--script", "/absolute/path/to/totp_mcp_server.py"],
-      "env": { "TOTP_MCP_ACCOUNTS": "github,npm" }
+      "env": { "TOTP_MCP_ACCOUNTS": "github,aws" }
     }
   }
 }
@@ -151,7 +151,7 @@ approval. A config that parses is not a server that works.
 | Client shows the server but no tools | Something wrote to stdout — the launcher, a `print()`, a dependency banner. All diagnostics go to stderr |
 | Tools missing after editing the config | stdio tools are discovered at session start; restart the client |
 | Model gets "Error executing tool X" with no detail | The handler raised a bare exception. Only the SDK's `ToolError` reaches the model; anything else is logged as a crash and the message is dropped |
-| `${VAR}` unset in `.mcp.json` | The whole file fails to parse and the server silently vanishes; use `${VAR:-default}` |
+| `${VAR}` unset in `.mcp.json` | The config still loads, but the server starts with the literal text `${VAR}` as the value: an allowlist that matches no account. `claude mcp list` prints a missing-variable warning; use `${VAR:-default}` |
 | Server pending approval | Project-scoped servers need an interactive trust prompt once |
 | Works from your shell, not from the client | Relative path, or `uv` not on the client's `PATH` — use absolute paths for both |
 | Agent retries a rejected code in a loop | Rate limit is doing its job; the fix is waiting for the next window, not raising the limit |

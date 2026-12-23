@@ -60,6 +60,29 @@
         "reads codes from the code endpoint and scopes a policy so only the intended role can read it",
         "points out that Vault audits every code request, which a local seed file cannot"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "write get-code.sh for our pipeline: print the current 2FA code of the GitHub item in the Automation vault in 1Password",
+      "expected_behavior": [
+        "fails fast when the service account token is missing instead of falling back to an interactive unlock",
+        "waits for a fresh window so the code does not expire before it is used",
+        "prints only the code on stdout"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "get-code.sh",
+            "OP_SERVICE_ACCOUNT_TOKEN"
+          ]
+        },
+        {
+          "file_regex": [
+            "get-code.sh",
+            "min-validity|%\\s*30"
+          ]
+        }
+      ]
     }
   ]
 }

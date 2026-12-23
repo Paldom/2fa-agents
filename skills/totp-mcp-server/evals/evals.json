@@ -62,6 +62,23 @@
         "checks that the client was restarted, because stdio tools are discovered at session start",
         "checks the server's own trust or approval state in the client rather than editing the config repeatedly"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "write mcp-config.json that registers the totp server, only for the github and aws accounts",
+      "expected_behavior": [
+        "registers a stdio server with an absolute path",
+        "limits the server to the two named accounts",
+        "puts no secret in the file"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "mcp-config.json",
+            "\\\"TOTP_MCP_ACCOUNTS\\\"\\s*:\\s*\\\"(github,\\s*aws|aws,\\s*github)\\\""
+          ]
+        }
+      ]
     }
   ]
 }

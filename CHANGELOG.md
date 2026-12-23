@@ -7,6 +7,33 @@ versioning: [SemVer](https://semver.org) on the plugin manifest
 
 ## [Unreleased]
 
+### Security
+- `totp-secret-store`: the enrolment step no longer shows a seed inside a `printf`
+  command, which left it in shell history. The user now runs a hidden-input command in
+  their own terminal, so the seed reaches neither the history nor the agent's transcript.
+  The script's hint and the setup prompt say the same.
+- `totp-generate`: no longer suggests `TOTP_SECRET=… python3 …` on a command line, for
+  the same reason.
+- `login-2fa-flow`: the Playwright and Selenium recipes now contain the origin check the
+  skill requires before a code is typed. They were missing it.
+- `totp-provider-api`: 2FAuth should be v10.0.0 or newer. Advisories for 9.x include
+  high-severity authentication bypasses in reverse-proxy mode.
+
+### Fixed
+- `totp-generate`: an `otpauth://` URI with a malformed `digits` or `period` crashed with
+  a traceback. It now exits 2 and names the bad parameter; the self-test covers it.
+- `login-2fa-flow`: npm is no longer shown as a TOTP target. npm refuses new
+  authenticator-app enrolments and is phasing out the existing ones; the recipe points to
+  trusted publishing.
+- `totp-mcp-server`: an unset `${VAR}` in `.mcp.json` does not stop the file from loading,
+  as the skill claimed. The server starts with the literal text as its value.
+
+### Changed
+- README rewritten: who it is for, which skill to use, what to type, limits.
+- The bundled MCP server was re-tested with a real client on `mcp` 2.4.0.
+- One graded quality case per skill, so each can be measured with and without it.
+- Adopted the skillskit 0.4 tooling: live evals against a real agent, stricter checks.
+
 ## [0.2.0] - 2026-08-31
 
 ### Added
@@ -24,6 +51,7 @@ versioning: [SemVer](https://semver.org) on the plugin manifest
 - Findings the new lint gate surfaced in this repo's own scripts, fixed at the
   source; where a rule was wrong for a line it is suppressed there with its reason.
 
+## [0.1.0] - 2026-08-26
 
 ### Added
 - `totp-generate` — offline RFC 6238 code generation from a held seed. Ships

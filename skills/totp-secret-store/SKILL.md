@@ -58,11 +58,23 @@ locally (`zbarimg qr.png`); never upload a 2FA QR code to an online decoder.
 STORE="${CLAUDE_SKILL_DIR}/scripts/secret_store.py"
 
 python3 "$STORE" backends                                  # what's available here
-printf '%s' 'otpauth://totp/GitHub:bot?secret=…' | python3 "$STORE" set github
 ```
 
-The secret goes in over **stdin**. `set` refuses a terminal, so it can never be typed
-into a place that records it.
+**Hand the next command to the user to run in their own terminal**, with the script path
+filled in. A seed pasted into the chat, or into a command you run, stays in the
+transcript for good:
+
+```bash
+read -rs SEED && printf '%s' "$SEED" | python3 "$STORE" set github; unset SEED
+```
+
+`read -s` takes the pasted URI without echoing it, and only the variable name reaches
+shell history. Never put the URI itself on the command line, not even inside `printf`:
+history records it. If the user already has it in a file, use
+`python3 "$STORE" set github < seed.txt`, then delete the file. The secret always goes in
+over **stdin**; `set` refuses a bare terminal, because a typed seed would be echoed.
+If a seed was already pasted into the chat, store it, then say that it should be
+re-enrolled at the issuer.
 
 ### 2. Verify the round trip without revealing the seed
 
@@ -86,7 +98,7 @@ permanent and silent, and the only remedy is re-enrolling at the issuer.
 Store them under a separate namespace so a compromise of one is not both:
 
 ```bash
-printf '%s' "$CODES" | python3 "$STORE" set github --service totp-backup
+python3 "$STORE" set github --service totp-backup < codes.txt   # one per line; then delete the file
 python3 "$STORE" get github --service totp-backup --pop   # hands out one, keeps the rest
 ```
 

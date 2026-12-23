@@ -11,7 +11,7 @@ Backends, auto-detected in this order:
   file      ~/.config/totp/<service>/<account>  (mode 600) - fallback
 
 Usage:
-    printf '%s' "$SEED" | secret_store.py set github
+    read -rs SEED && printf '%s' "$SEED" | secret_store.py set github; unset SEED
     secret_store.py get github | totp.py --stdin    # get belongs on the LEFT of a pipe
     secret_store.py describe github                 # inspect it WITHOUT revealing it
     secret_store.py get github --service totp-backup --pop   # burn one backup code
@@ -436,8 +436,9 @@ def main() -> int:
     if args.action == "set":
         if sys.stdin.isatty():
             die(
-                "refusing to read a secret from a terminal; pipe it in: "
-                f"printf '%s' \"$SEED\" | {Path(sys.argv[0]).name} set {args.account}"
+                "refusing to read a secret from a terminal; pipe it in without echoing it: "
+                f"read -rs SEED && printf '%s' \"$SEED\" | {Path(sys.argv[0]).name} "
+                f"set {args.account}; unset SEED"
             )
         secret = normalize(sys.stdin.read())
         if not secret:

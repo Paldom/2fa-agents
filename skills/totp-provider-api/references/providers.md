@@ -6,7 +6,8 @@
 [Twilio Verify — the other direction](#twilio-verify-totp--the-other-direction) ·
 [Choosing](#choosing) · [Sources](#sources)
 
-Verified 2026-08-26. Every command below was taken from the vendor's own
+Verified 2026-08-26; the 2FAuth and Vault facts again on
+2026-12-23. Every command below was taken from the vendor's own
 documentation; re-check before relying on a flag in a pipeline.
 
 ## 1Password
@@ -124,8 +125,11 @@ curl -sH "Authorization: Bearer $TWOFAUTH_TOKEN" \
 - `POST /api/v1/twofaccounts/otp` generates from an arbitrary `otpauth://` URI
   without persisting it.
 - Getting HTML back means the base URL points at the UI rather than `/api/v1`.
-- Self-hosting means you own the patching: CVE-2024-52598 was an SSRF in
-  `/api/v1/twofaccounts/preview`. Stay current and keep it off the public internet.
+- Self-hosting means you own the patching. Run **v10.0.0 or newer** (2026-12-22, which
+  its release notes call an important security release; read the v10 upgrade guide
+  first). Advisories published for 9.x in November 2026 include several high-severity
+  authentication bypasses in reverse-proxy mode, and shared accounts let a recipient
+  pre-compute future codes even after access is revoked. Keep it off the public internet.
 
 ## Google Authenticator: no API
 
@@ -169,6 +173,7 @@ archived.
 - Bitwarden CLI — <https://bitwarden.com/help/cli/>
 - Vault TOTP HTTP API — <https://developer.hashicorp.com/vault/api-docs/secret/totp>
 - Vault TOTP engine — <https://developer.hashicorp.com/vault/docs/secrets/totp>
+- 2FAuth security advisories — <https://github.com/Bubka/2FAuth/security/advisories>
 - 2FAuth API — <https://github.com/Bubka/2FAuth-Docs/blob/main/docs/API.md>
 - Twilio Verify vs Authy — <https://www.twilio.com/docs/verify/authy-vs-verify>
 - Key Uri Format — <https://github.com/google/google-authenticator/wiki/Key-Uri-Format>

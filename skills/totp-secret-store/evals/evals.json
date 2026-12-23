@@ -79,6 +79,23 @@
         "uses the CI provider's encrypted secret store and does not write the seed into the workflow file",
         "warns that anything printed in a CI step can land in build logs and artifacts"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "I have the otpauth URI for our github bot. write STORE.md with the exact commands to save it on this mac",
+      "expected_behavior": [
+        "the secret is read without echo or from the clipboard or a file, never typed as part of a command",
+        "the commands store it in the keychain, not in the repository",
+        "the round trip is verified without printing the seed"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "STORE.md",
+            "read -\\w*s|pbpaste|getpass|< *\\S+\\.txt"
+          ]
+        }
+      ]
     }
   ]
 }

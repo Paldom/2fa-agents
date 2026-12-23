@@ -6,7 +6,7 @@ an environment variable, or stdin so it never appears in `ps` output.
 
 Usage:
     totp.py --file ~/.config/totp/github.txt          # code on stdout, nothing else
-    TOTP_SECRET=JBSW... totp.py                       # from $TOTP_SECRET
+    totp.py                                           # from $TOTP_SECRET, set by CI
     security find-generic-password -w -s totp-github | totp.py --stdin
     totp.py --file s.txt --min-validity 5             # wait for a fresh window first
     totp.py --file s.txt --json                       # code + seconds remaining
@@ -20,8 +20,10 @@ from __future__ import annotations
 import argparse
 import base64
 import binascii
+import contextlib
 import hashlib
 import hmac
+import io
 import json
 import os
 import struct
@@ -73,6 +75,13 @@ def parse_otpauth(uri: str) -> dict:
         die(f"unsupported otpauth type {parts.netloc!r} (expected 'totp')")
     q = urllib.parse.parse_qs(parts.query)
     one = lambda k, default=None: q.get(k, [default])[0]  # noqa: E731
+
+    def number(key: str, default: str) -> int:
+        value = one(key, default)
+        if not value.isascii() or not value.isdigit() or int(value) == 0:
+            die(f"otpauth URI has an invalid {key}={value!r}; expected a positive whole number")
+        return int(value)
+
     secret = one("secret")
     if not secret:
         die("otpauth URI has no secret= parameter")
@@ -82,8 +91,8 @@ def parse_otpauth(uri: str) -> dict:
         "secret": secret,
         "label": label,
         "issuer": issuer,
-        "digits": int(one("digits", "6")),
-        "period": int(one("period", "30")),
+        "digits": number("digits", "6"),
+        "period": number("period", "30"),
         "algorithm": (one("algorithm", "SHA1") or "SHA1").upper().replace("-", ""),
         "encoder": (one("encoder", "") or "").lower(),
     }
@@ -212,10 +221,28 @@ def selftest() -> int:
     if generate(spaced, 59, digits=8) != generate("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", 59, digits=8):
         failures += 1
         print("FAIL spaced/lowercase base32 did not match canonical form", file=sys.stderr)
+    # A malformed URI must end in exit 2 and a message, never in a traceback.
+    bad_uris = (
+        "otpauth://totp/A:b?secret=GEZDGNBV&digits=six",
+        "otpauth://totp/A:b?secret=GEZDGNBV&period=0",
+        "otpauth://totp/A:b?secret=GEZDGNBV&period=-30",
+    )
+    for uri in bad_uris:
+        try:
+            with contextlib.redirect_stderr(io.StringIO()):
+                parse_otpauth(uri)
+            outcome = "accepted it"
+        except SystemExit as exc:
+            outcome = "" if exc.code == 2 else f"exit {exc.code}"
+        except Exception as exc:
+            outcome = f"raised {type(exc).__name__}"
+        if outcome:
+            failures += 1
+            print(f"FAIL malformed URI {uri.split('&')[1]!r}: {outcome}", file=sys.stderr)
     if failures:
         print(f"selftest: {failures} failure(s)", file=sys.stderr)
         return 3
-    print(f"selftest: OK ({len(vectors) * 3 + 1} checks)")
+    print(f"selftest: OK ({len(vectors) * 3 + 1 + len(bad_uris)} checks)")
     return 0
 
 
@@ -302,6 +329,8 @@ def main() -> int:
 
     now = args.at if args.at is not None else time.time()
     period = params["period"]
+    if period <= 0:  # --period can override the URI; checked before the modulo below
+        die(f"period must be positive, got {period}")
     expires_in = period - (now % period)
     if args.min_validity and args.at is None and expires_in < args.min_validity:
         if args.min_validity >= period:

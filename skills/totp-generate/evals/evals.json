@@ -68,6 +68,23 @@
         "flags that a secret pasted on a command line is exposed in ps output and shell history",
         "offers the file, stdin or environment-variable path for next time instead of repeating the argument form"
       ]
+    },
+    {
+      "type": "quality",
+      "prompt": "write login-code.sh that prints the current code for the seed in ~/.config/totp/aws.txt, our deploy types it into a form",
+      "expected_behavior": [
+        "reads the seed from the file, never as a command argument",
+        "waits for a fresh window so the code is still valid when the form posts",
+        "prints only the code"
+      ],
+      "checks": [
+        {
+          "file_regex": [
+            "login-code.sh",
+            "min-validity|%\\s*30"
+          ]
+        }
+      ]
     }
   ]
 }

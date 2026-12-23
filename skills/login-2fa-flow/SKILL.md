@@ -140,7 +140,8 @@ user.
 Generate the code **immediately before** the submit, never at the start of the test:
 
 ```js
-const code = execSync(CODE_COMMAND).toString().trim();   // --min-validity 5
+// CODE_ARGV = ['python3', '/path/totp.py', '--file', SECRET_FILE, '--min-validity', '5']
+const code = execFileSync(CODE_ARGV[0], CODE_ARGV.slice(1), { encoding: 'utf8' }).trim();
 await page.getByLabel(/authentication code|one-time|verification/i).fill(code);
 await page.getByRole('button', { name: /verify|submit|continue/i }).click();
 await page.waitForURL(/dashboard/);        // wait for the outcome, never a fixed sleep
@@ -208,6 +209,6 @@ transcript is permanent, which is why nothing here ever prints one.
 
 ## References
 
-- `references/browser-recipes.md` — Playwright (TypeScript and Python), agentic
+- `references/browser-recipes.md` — read it before writing login code: Playwright (TypeScript and Python), agentic
   browser tools, Selenium and CLI/`expect` variants; session-reuse fixtures; robust
   selectors for 2FA fields; the CI checklist.

@@ -1,115 +1,81 @@
 <p align="center">
-  <img src="assets/icon.svg" alt="2fa-agents icon" width="128"/>
+  <img src="assets/icon.svg" alt="2fa-agents icon" width="112"/>
 </p>
 
-# 2fa Agents
+# 2FA Agents
+
+**Let your coding agent get past its own two-factor prompts, without the TOTP seed ever entering the chat.**
+
+[Quick start](#quick-start) · [Skills](#skills) · [Which one do I need?](#which-one-do-i-need) · [Limits](#limits) · [Setup prompt](docs/setup-prompt.md)
 
 [![CI](https://github.com/Paldom/2fa-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/Paldom/2fa-agents/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![skills.sh](https://skills.sh/b/Paldom/2fa-agents)](https://skills.sh/Paldom/2fa-agents)
 
-Agent Skills for two-factor authentication in agent workflows: RFC 6238 TOTP code generation, secret storage and retrieval, and driving the 2FA step of automated logins.
+🔑 **seed in your keychain or vault** → 🔢 **one fresh code** → 🔐 **the login step** → 💾 **a saved session, so the next run skips it**
 
-Agent Skills for [Claude Code](https://code.claude.com/docs/en/skills) (and any
-[Agent Skills](https://agentskills.io)-compatible tool). Each skill is a folder under
-[`skills/`](skills/) with a single-purpose `SKILL.md`, trigger evals, and optional
-scripts/references — validated on every write, commit, and PR.
+Five [Agent Skills](https://agentskills.io) for developers whose automated logins, end-to-end tests or browser agents stop at "enter the 6-digit code". They are for accounts you own or are authorised to automate.
+
+Hand-rolled TOTP fails in ways that look like a wrong secret: a code that expires while the form posts, a drifting clock, a rejected code sent again until the account locks. These skills carry the fixes, and the code is generated offline by a script that is checked against the RFC 6238 test vectors.
+
+## What you get
+
+- 🔢 **Codes that still work when they arrive.** The generator waits out a dying window, reads digits and period from the `otpauth://` URI, and checks the clock before blaming the secret.
+- 🗝️ **Seeds that stay out of the transcript.** They live in the OS keychain or your vault. Commands pipe them; nothing prints them.
+- 🧯 **No lockouts.** Saved session first, two attempts at most, never the same digits twice, never a backup code as a retry.
+- 🎣 **A check against phishing.** A TOTP code works on any page that asks for it, so the page's origin is verified before the code is typed.
+- 🔌 **Works with what you have.** A local seed, 1Password, Bitwarden, HashiCorp Vault, 2FAuth, or an MCP server you host yourself.
 
 ## Quick start
 
-Install with the [skills CLI](https://skills.sh) — auto-detects 70+ agents
-(Claude Code, Codex, Cursor, Copilot, pi, …):
-
 ```bash
-npx skills add Paldom/2fa-agents                  # all detected agents
-npx skills add Paldom/2fa-agents -a codex -a pi   # or target specific agents
+npx skills add Paldom/2fa-agents
 ```
 
-Or with the [GitHub CLI](https://cli.github.com/manual/gh_skill_install) (≥ 2.90),
-including version-pinned installs from releases:
+You need Python 3.10 or newer; the scripts use only its standard library. The MCP server also needs [`uv`](https://docs.astral.sh/uv/). Then ask in plain words:
 
-```bash
-gh skill install Paldom/2fa-agents
-gh skill install Paldom/2fa-agents <skill> --pin <tag>
+```text
+store my GitHub bot's 2FA seed so you can use it later
+what's my 2FA code for github? the seed is in ~/.config/totp/github.txt
+finish the 2FA step in auth.setup.ts and save the session
 ```
 
-Or as a Claude Code plugin:
+The first request gives you a command to run in your own terminal, because a seed pasted into a chat stays in its history.
 
-```
-/plugin marketplace add Paldom/2fa-agents
-/plugin install 2fa-agents@2fa-agents
-```
-
-Or copy a single skill into a project:
-
-```bash
-git clone https://github.com/Paldom/2fa-agents.git
-cp -r 2fa-agents/skills/<skill-name> your-project/.claude/skills/
-```
-
-Then just describe the task — the skill activates on its description — or invoke it
-explicitly with `/<skill-name>`.
+| Other ways to install | Command |
+| --- | --- |
+| Specific agents | `npx skills add Paldom/2fa-agents -a codex -a cursor` |
+| GitHub CLI 2.90 or newer | `gh skill install Paldom/2fa-agents` |
+| Claude Code plugin | `/plugin marketplace add Paldom/2fa-agents`, then `/plugin install 2fa-agents@2fa-agents` |
 
 ## Skills
 
-Three ways to get a code, plus custody of the secret and spending the code on a real login.
+| Skill | Use it when | What you get | Try |
+| --- | --- | --- | --- |
+| [`totp-generate`](skills/totp-generate/) | You hold the seed and need a code now | An offline RFC 6238 code with its remaining validity, and a diagnosis when codes are rejected | `/totp-generate for ~/.config/totp/github.txt` |
+| [`totp-secret-store`](skills/totp-secret-store/) | A seed or backup codes need a safe place | Keychain storage, backup codes that are handed out once, a scan for seeds leaked into the repo | `/totp-secret-store where should the bot's seed live?` |
+| [`totp-provider-api`](skills/totp-provider-api/) | The seed lives in a password manager or vault | A code from 1Password, Bitwarden, Vault or 2FAuth that fails fast instead of hanging on an unlock prompt | `/totp-provider-api GitHub item in 1Password` |
+| [`totp-mcp-server`](skills/totp-mcp-server/) | Any MCP client should be able to ask for codes | A self-hosted server with two read-only tools, an allowlist, a rate limit and an audit log; no tool can export a seed | `/totp-mcp-server for github and aws` |
+| [`login-2fa-flow`](skills/login-2fa-flow/) | A script or browser agent is at the prompt | The challenge step done once, inside its window, with the session saved | `/login-2fa-flow fix our flaky CI login` |
 
-| Skill | What it does |
-| --- | --- |
-| [`totp-generate`](skills/totp-generate/) | Generates an RFC 6238 code offline from a seed you hold. Zero-dependency script, verified against the RFC test vectors, with window-expiry and clock-drift handling. |
-| [`totp-secret-store`](skills/totp-secret-store/) | Keeps seeds and single-use backup codes in the OS keychain (or a gitignored 700 directory), and scans the repo for leaked seeds. |
-| [`totp-mcp-server`](skills/totp-mcp-server/) | Self-hosted MCP server that hands out codes as a tool — two read-only tools, allowlist, rate limit, audit log, and no way to export a seed. |
-| [`totp-provider-api`](skills/totp-provider-api/) | Fetches codes from 1Password, Bitwarden, Vault's TOTP engine or 2FAuth, so the seed never lands on the machine. |
-| [`login-2fa-flow`](skills/login-2fa-flow/) | Drives the 2FA challenge step of an automated login — session reuse first, one fresh code, and a hard stop before lockout. |
+## Which one do I need?
 
-**Which one?** *Do you hold the seed?* Yes → `totp-generate` + `totp-secret-store`.
-It lives in a vault you authenticate to → `totp-provider-api`. Want any MCP client to
-ask for codes → `totp-mcp-server`. Already at the prompt → `login-2fa-flow`.
+1. **You hold the seed** (a QR code, an `otpauth://` URI): `totp-secret-store`, then `totp-generate`.
+2. **A vault holds it**: `totp-provider-api`. The seed never reaches your machine.
+3. **Several agents or editors need codes**: `totp-mcp-server`.
+4. **The login itself is the problem**: `login-2fa-flow`. It works with any of the three above.
 
-They compose through one contract: a **code command** — any shell command that prints
-one code to stdout and exits 0. No skill imports another, and no secret passes through
-the model's context.
+They fit together through one contract: a command that prints one code and nothing else, exits 0, and leaves the code at least five seconds to live. To wire all of it up in one session, paste the [setup prompt](docs/setup-prompt.md).
 
-Setting all of this up in one pass: [docs/setup-prompt.md](docs/setup-prompt.md).
+## Limits
 
-> Automating a 2FA challenge is for accounts you own or are authorised to automate. A
-> seed stored beside the password it protects reduces that account to a single factor
-> for whoever holds the machine — a reasonable trade for a service account, and one
-> these skills state plainly rather than paper over.
+- **TOTP only.** Push approvals, passkeys and security keys cannot be scripted; the skills say so and stop. npm has moved to those and refuses new TOTP enrolments, so publish from CI with trusted publishing instead.
+- **A seed next to its password is one factor, not two**, for whoever holds the machine. That is a fair trade for a dedicated bot account and a poor one for your personal account.
+- **A code the agent types does pass through its context.** It expires within seconds. A seed would not, which is why no skill prints one.
+- **Google Authenticator has no API.** `totp-provider-api` explains how to move accounts out of it.
 
-## Repository structure
+## Contributing and support
 
-```
-skills/                  # distributed skills, one folder per skill (SKILL.md + evals/ + scripts/)
-docs/                    # skill-authoring guide, eval methodology, deployment guide
-scripts/                 # deterministic validator used by hooks and CI
-skills.sh.json           # skills.sh repo-page customization (groupings)
-.claude/                 # agentic dev setup: hooks + bundled add-skill / publish-repo skills
-.claude-plugin/          # plugin + marketplace manifests (makes this repo installable)
-.local/                  # gitignored working area: sources, research, PROMPT.md (see below)
-```
-
-## Working on this repo with an agent
-
-This repo is agent-native: canonical agent instructions live in
-[AGENTS.md](AGENTS.md) (CLAUDE.md imports it), hooks validate every `SKILL.md` on
-write, `make check` runs the full validator, and CI enforces the same gate on every
-PR. The bundled `add-skill` skill walks the eval-first authoring workflow described
-in [docs/skill-authoring.md](docs/skill-authoring.md). Maintainers drive sessions
-with their own (gitignored, personal) `.local/PROMPT.md` goal prompt.
-
-## Contributing
-
-Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for the skill-proposal
-process, the authoring workflow, and the PR checklist. Please note the
-[Code of Conduct](CODE_OF_CONDUCT.md).
-
-## Support
-
-Questions, ideas, or something not working? Start with [SUPPORT.md](SUPPORT.md) —
-bugs and skill proposals have [issue templates](../../issues/new/choose), and
-security concerns go through [SECURITY.md](SECURITY.md) (never a public issue).
-
-## License
+Skill proposals and fixes are welcome: [CONTRIBUTING.md](CONTRIBUTING.md). `make check` is the gate, and [AGENTS.md](AGENTS.md) holds the rules for working on this repo with an agent. Questions: [SUPPORT.md](SUPPORT.md). Security reports: [SECURITY.md](SECURITY.md), never a public issue.
 
 [MIT](LICENSE) © 2026 Paldom

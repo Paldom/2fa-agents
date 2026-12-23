@@ -78,7 +78,7 @@ service for anyone who can route to it. There is no low-stakes version of this.
 
 ## Spec and SDK drift
 
-Verified 2026-08-26:
+Verified 2026-12-23 (the bundled server was run against `mcp` 2.4.0 with a real client):
 
 | | Value |
 | --- | --- |

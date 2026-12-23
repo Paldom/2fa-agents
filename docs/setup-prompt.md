@@ -11,7 +11,7 @@ Authorisation: [ACCOUNT] is an account I own or am authorised to automate. If an
 
 Phase 1 — CUSTODY (skill: totp-secret-store). Blocking; nothing else may start until it passes.
 - Run the skill's backend check and tell me which backend it picked and why.
-- I will hand you the otpauth:// URI. Take it over stdin only — never as a command argument, never echoed back, never written into a repo file or this transcript.
+- Do not ask me to paste the otpauth:// URI here. Print the skill's hidden-input store command with the full script path, and I will run it in my own terminal. The seed never appears in a command argument, a repo file or this transcript.
 - If backup codes exist, store them under a separate service namespace from the seed.
 - If any secret must live in this repo, put it under a 700 .local/ directory and prove with git check-ignore AND git ls-files that it is both ignored and untracked.
 - VERIFIER: the skill's leak scanner exits 0 with .local protected, and a piped get|generate round trip prints a code without the seed appearing anywhere.

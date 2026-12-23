@@ -47,8 +47,11 @@ TOTP="${CLAUDE_SKILL_DIR}/scripts/totp.py"
 python3 "$TOTP" --file ~/.config/totp/github.txt          # file (preferred)
 security find-generic-password -w -s totp-github | python3 "$TOTP" --stdin   # macOS keychain
 secret-tool lookup service totp account github | python3 "$TOTP" --stdin     # Linux libsecret
-TOTP_SECRET=… python3 "$TOTP"                             # env var
+python3 "$TOTP"                                           # $TOTP_SECRET, injected by CI
 ```
+
+Do not write `TOTP_SECRET=JBSW… python3 …` on a command line: the seed stays in shell
+history. The variable is for a secret store that injects it.
 
 The file or stdin may hold a raw base32 secret **or** a full `otpauth://totp/…` URI;
 the script detects which and reads `digits`, `period`, and `algorithm` from the URI.
