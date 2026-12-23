@@ -7,6 +7,8 @@ versioning: [SemVer](https://semver.org) on the plugin manifest
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-23
+
 ### Security
 - `totp-secret-store`: the enrolment step no longer shows a seed inside a `printf`
   command, which left it in shell history. The user now runs a hidden-input command in
@@ -32,6 +34,9 @@ versioning: [SemVer](https://semver.org) on the plugin manifest
 - README rewritten: who it is for, which skill to use, what to type, limits.
 - The bundled MCP server was re-tested with a real client on `mcp` 2.4.0.
 - One graded quality case per skill, so each can be measured with and without it.
+- `totp-generate`: two more routing cases, and the recorded live-eval evidence. A reworded
+  description was measured against this one and not adopted: better on every count, but
+  not by enough to pass the acceptance rule.
 - Adopted the skillskit 0.4 tooling: live evals against a real agent, stricter checks.
 
 ## [0.2.0] - 2026-08-31

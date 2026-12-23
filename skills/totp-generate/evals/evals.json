@@ -85,6 +85,8 @@
           ]
         }
       ]
-    }
+    },
+    {"type": "should_trigger", "prompt": "codes from ~/.config/totp/aws.txt keep getting rejected, is my clock off?"},
+    {"type": "should_trigger", "prompt": "how many seconds are left on the current code for ~/.config/totp/aws.txt"}
   ]
 }
