@@ -79,3 +79,12 @@ They fit together through one contract: a command that prints one code and nothi
 Skill proposals and fixes are welcome: [CONTRIBUTING.md](CONTRIBUTING.md). `make check` is the gate, and [AGENTS.md](AGENTS.md) holds the rules for working on this repo with an agent. Questions: [SUPPORT.md](SUPPORT.md). Security reports: [SECURITY.md](SECURITY.md), never a public issue.
 
 [MIT](LICENSE) © 2026 Paldom
+
+<!-- attribution:start -->
+---
+
+[![Built with skillskit](https://img.shields.io/badge/built%20with-skillskit-F5A623)](https://github.com/Paldom/skillskit)
+
+Scaffolded with [skillskit](https://github.com/Paldom/skillskit) — eval-first Agent
+Skills tooling. This line is yours to delete; nothing checks for it.
+<!-- attribution:end -->
